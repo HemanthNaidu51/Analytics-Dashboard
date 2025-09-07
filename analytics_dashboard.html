@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Dashboard - Real-time Data Insights</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 50%, #16213e 100%);
+            color: #ffffff;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .dashboard-header {
+            background: rgba(15, 15, 35, 0.9);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .dashboard-title {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(45deg, #00d4ff, #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .time-selector {
+            display: flex;
+            gap: 10px;
+        }
+
+        .time-btn {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            color: #ffffff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .time-btn.active,
+        .time-btn:hover {
+            background: linear-gradient(45deg, #00d4ff, #4ecdc4);
+            border-color: #00d4ff;
+        }
+
+        .dashboard-container {
+            padding: 30px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .metric-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 25px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(45deg, #00d4ff, #4ecdc4);
+        }
+
+        .metric-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 212, 255, 0.2);
+        }
+
+        .metric-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .metric-title {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.8);
+            font-weight: 500;
+        }
+
+        .metric-icon {
+            font-size: 24px;
+            opacity: 0.8;
+        }
+
+        .metric-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #00d4ff;
+            margin-bottom: 10px;
+        }
+
+        .metric-change {
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .metric-change.positive {
+            color: #4ecdc4;
+        }
+
+        .metric-change.negative {
+            color: #ff6b6b;
+        }
+
+        .charts-section {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .chart-container {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 30px;
+            position: relative;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .chart-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        .chart-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .control-btn {
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 6px;
+            color: #ffffff;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:hover {
+            background: rgba(0, 212, 255, 0.3);
+        }
+
+        .data-table-section {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .search-box {
+            padding: 10px 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            color: #ffffff;
+            width: 250px;
+        }
+
+        .search-box::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .data-table th,
+        .data-table td {
+            text-align: left;
+            padding: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .data-table th {
+            background: rgba(255, 255, 255, 0.05);
+            font-weight: 600;
+            color: #00d4ff;
+        }
+
+        .data-table tbody tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-active {
+            background: rgba(76, 205, 196, 0.2);
+            color: #4ecdc4;
+        }
+
+        .status-inactive {
+            background: rgba(255, 107, 107, 0.2);
+            color: #ff6b6b;
+        }
+
+        .status-pending {
+            background: rgba(255, 193, 7, 0.2);
+            color: #ffc107;
+        }
+
+        .real-time-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #4ecdc4;
+            font-size: 14px;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4ecdc4;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.3; transform: scale(1.2); }
+        }
+
+        .export-section {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .export-btn {
+            padding: 12px 24px;
+            background: linear-gradient(45deg, #00d4ff, #4ecdc4);
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .export-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 212, 255, 0.3);
+        }
+
+        .alert-panel {
+            background: linear-gradient(45deg, rgba(255, 107, 107, 0.1), rgba(255, 193, 7, 0.1));
+            border: 1px solid rgba(255, 107, 107, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .alert-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .alert-icon {
+            font-size: 20px;
+            color: #ff6b6b;
+        }
+
+        .alert-title {
+            font-weight: 600;
+            color: #ff6b6b;
+        }
+
+        @media (max-width: 1200px) {
+            .charts-section {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-header {
+                flex-direction: column;
+                gap: 15px;
+                padding: 20px 15px;
+            }
+
+            .dashboard-container {
+                padding: 20px 15px;
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .search-box {
+                width: 100%;
+            }
+
+            .data-table {
+                font-size: 14px;
+            }
+
+            .export-section {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-header">
+        <div>
+            <h1 class="dashboard-title">Analytics Dashboard</h1>
+            <div class="real-time-indicator">
+                <div class="pulse-dot"></div>
+                Real-time Updates
+            </div>
+        </div>
+        <div class="time-selector">
+            <button class="time-btn" data-period="1h">1H</button>
+            <button class="time-btn active" data-period="24h">24H</button>
+            <button class="time-btn" data-period="7d">7D</button>
+            <button class="time-btn" data-period="30d">30D</button>
+        </div>
+    </div>
+
+    <div class="dashboard-container">
+        <div class="alert-panel" id="alertPanel">
+            <div class="alert-header">
+                <span class="alert-icon">⚠️</span>
+                <span class="alert-title">System Alert</span>
+            </div>
+            <p>Server response time increased by 15% in the last hour. Monitoring closely...</p>
+        </div>
+
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-title">Total Users</span>
+                    <span class="metric-icon">👥</span>
+                </div>
+                <div class="metric-value" id="totalUsers">24,532</div>
+                <div class="metric-change positive">
+                    <span>↗</span> +12.5% from yesterday
+                </div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-title">Revenue</span>
+                    <span class="metric-icon">💰</span>
+                </div>
+                <div class="metric-value" id="revenue">$89,247</div>
+                <div class="metric-change positive">
+                    <span>↗</span> +8.2% from yesterday
+                </div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-title">Conversion Rate</span>
+                    <span class="metric-icon">🎯</span>
+                </div>
+                <div class="metric-value" id="conversionRate">3.47%</div>
+                <div class="metric-change negative">
+                    <span>↘</span> -2.1% from yesterday
+                </div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-title">Avg. Session</span>
+                    <span class="metric-icon">⏱️</span>
+                </div>
+                <div class="metric-value" id="avgSession">4m 32s</div>
+                <div class="metric-change positive">
+                    <span>↗</span> +5.8% from yesterday
+                </div>
+            </div>
+        </div>
+
+        <div class="charts-section">
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3 class="chart-title">Traffic Overview</h3>
+                    <div class="chart-controls">
+                        <button class="control-btn" onclick="updateChart('users')">Users</button>
+                        <button class="control-btn" onclick="updateChart('sessions')">Sessions</button>
+                        <button class="control-btn" onclick="updateChart('pageviews')">Pageviews</button>
+                    </div>
+                </div>
+                <canvas id="trafficChart" width="400" height="200"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3 class="chart-title">Device Distribution</h3>
+                </div>
+                <canvas id="deviceChart" width="300" height="300"></canvas>
+            </div>
+        </div>
+
+        <div class="charts-section">
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3 class="chart-title">Revenue Trends</h3>
+                </div>
+                <canvas id="revenueChart" width="400" height="200"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3 class="chart-title">Top Channels</h3>
+                </div>
+                <canvas id="channelChart" width="300" height="300"></canvas>
+            </div>
+        </div>
+
+        <div class="data-table-section">
+            <div class="table-header">
+                <h3 class="chart-title">Recent Activity</h3>
+                <input type="text" class="search-box" placeholder="Search activities..." id="searchBox">
+            </div>
+            
+            <table class="data-table" id="activityTable">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Page</th>
+                        <th>Status</th>
+                        <th>Duration</th>
+                    </tr>
+                </thead>
+                <tbody id="activityTableBody">
+                    <!-- Data will be populated by JavaScript -->
+                </tbody>
+            </table>
+
+            <div class="export-section">
+                <button class="export-btn" onclick="exportData('csv')">
+                    📊 Export CSV
+                </button>
+                <button class="export-btn" onclick="exportData('pdf')">
+                    📄 Export PDF
+                </button>
+                <button class="export-btn" onclick="generateReport()">
+                    📈 Generate Report
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables for charts
+        let trafficChart, deviceChart, revenueChart, channelChart;
+        let currentPeriod = '24h';
+
+        // Sample data
+        const sampleData = {
+            traffic: {
+                labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'],
+                users: [1200, 1900, 3000, 5000, 4200, 3800],
+                sessions: [1500, 2100, 3200, 5200, 4400, 4000],
+                pageviews: [2400, 3100, 4800, 7200, 6100, 5500]
+            },
+            devices: {
+                labels: ['Desktop', 'Mobile', 'Tablet'],
+                data: [45.2, 41.8, 13.0]
+            },
+            revenue: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                data: [65000, 72000, 68000, 89000, 94000, 89247]
+            },
+            channels: {
+                labels: ['Organic Search', 'Direct', 'Social Media', 'Email', 'Paid Ads'],
+                data: [35.4, 28.7, 15.2, 12.3, 8.4]
+            }
+        };
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeCharts();
+            populateActivityTable();
+            startRealTimeUpdates();
+            setupEventListeners();
+        });
+
+        // Initialize all charts
+        function initializeCharts() {
+            // Traffic Chart
+            const trafficCtx = document.getElementById('trafficChart').getContext('2d');
+            trafficChart = new Chart(trafficCtx, {
+                type: 'line',
+                data: {
+                    labels: sampleData.traffic.labels,
+                    datasets: [{
+                        label: 'Users',
+                        data: sampleData.traffic.users,
+                        borderColor: '#00d4ff',
+                        backgroundColor: 'rgba(0, 212, 255, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#ffffff' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#ffffff' },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        },
+                        y: {
+                            ticks: { color: '#ffffff' },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        }
+                    }
+                }
+            });
+
+            // Device Chart
+            const deviceCtx = document.getElementById('deviceChart').getContext('2d');
+            deviceChart = new Chart(deviceCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: sampleData.devices.labels,
+                    datasets: [{
+                        data: sampleData.devices.data,
+                        backgroundColor: ['#00d4ff', '#4ecdc4', '#ff6b6b'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#ffffff', padding: 20 }
+                        }
+                    }
+                }
+            });
+
+            // Revenue Chart
+            const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+            revenueChart = new Chart(revenueCtx, {
+                type: 'bar',
+                data: {
+                    labels: sampleData.revenue.labels,
+                    datasets: [{
+                        label: 'Revenue ($)',
+                        data: sampleData.revenue.data,
+                        backgroundColor: 'rgba(76, 205, 196, 0.6)',
+                        borderColor: '#4ecdc4',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#ffffff' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#ffffff' },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        },
+                        y: {
+                            ticks: { color: '#ffffff' },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        }
+                    }
+                }
+            });
+
+            // Channel Chart
+            const channelCtx = document.getElementById('channelChart').getContext('2d');
+            channelChart = new Chart(channelCtx, {
+                type: 'polarArea',
+                data: {
+                    labels: sampleData.channels.labels,
+                    datasets: [{
+                        data: sampleData.channels.data,
+                        backgroundColor: [
+                            'rgba(0, 212, 255, 0.6)',
+                            'rgba(76, 205, 196, 0.6)',
+                            'rgba(255, 107, 107, 0.6)',
+                            'rgba(255, 193, 7, 0.6)',
+                            'rgba(156, 39, 176, 0.6)'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#ffffff', padding: 15, font: { size: 11 } }
+                        }
+                    },
+                    scales: {
+                        r: {
+                            ticks: { color: '#ffffff', backdropColor: 'transparent' },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update chart data
+        function updateChart(metric) {
+            const data = sampleData.traffic[metric];
+            trafficChart.data.datasets[0].data = data;
+            trafficChart.data.datasets[0].label = metric.charAt(0).toUpperCase() + metric.slice(1);
+            trafficChart.update();
+        }
+
+        // Populate activity table
+        function populateActivityTable() {
+            const activities = [
+                { time: '14:32', user: 'john.doe@email.com', action: 'Page View', page: '/dashboard', status: 'active', duration: '2m 15s' },
+                { time: '14:28', user: 'jane.smith@email.com', action: 'Login', page: '/auth', status: 'active', duration: '45s' },
+                { time: '14:25', user: 'bob.wilson@email.com', action: 'Purchase', page: '/checkout', status: 'active', duration: '5m 32s' },
+                { time: '14:20', user: 'alice.brown@email.com', action: 'Sign Up', page: '/register', status: 'pending', duration: '1m 08s' },
+                { time: '14:15', user: 'mike.jones@email.com', action: 'Page View', page: '/products', status: 'inactive', duration: '3m 45s' },
+                { time: '14:10', user: 'sarah.davis@email.com', action: 'Search', page: '/search', status: 'active', duration: '1m 22s' },
+                { time: '14:05', user: 'tom.garcia@email.com', action: 'Download', page: '/resources', status: 'active', duration: '30s' },
+                { time: '14:00', user: 'lisa.martin@email.com', action: 'Contact', page: '/contact', status: 'pending', duration: '4m 12s' }
+            ];
+
+            const tbody = document.getElementById('activityTableBody');
+            tbody.innerHTML = activities.map(activity => `
+                <tr>
+                    <td>${activity.time}</td>
+                    <td>${activity.user}</td>
+                    <td>${activity.action}</td>
+                    <td>${activity.page}</td>
+                    <td><span class="status-badge status-${activity.status}">${activity.status}</span></td>
+                    <td>${activity.duration}</td>
+                </tr>
+            `).join('');
+        }
+
+        // Real-time updates
+        function startRealTimeUpdates() {
+            setInterval(() => {
+                // Update metrics with random variations
+                updateMetric('totalUsers', 24532, 100);
+                updateMetric('revenue', 89247, 500);
+                updateMetric('conversionRate', 3.47, 0.1);
+                
+                // Add new activity
+                addNewActivity();
+            }, 5000);
+        }
+
+        // Update metric values
+        function updateMetric(id, baseValue, variation) {
+            const element = document.getElementById(id);
+            const change = (Math.random() - 0.5) * variation;
+            const newValue = baseValue + Math.round(change);
+            
+            if (id === 'revenue') {
+                element.textContent = '$' + newValue.toLocaleString();
+            } else if (id === 'conversionRate') {
+                element.textContent = (newValue / 100).toFixed(2) + '%';
+            } else {
+                element.textContent = newValue.toLocaleString();
+            }
+        }
+
+        // Add new activity to table
+        function addNewActivity() {
+            const users = ['new.user@email.com', 'returning.customer@email.com', 'visitor@email.com'];
+            const actions = ['Page View', 'Click', 'Scroll', 'Form Submit'];
+            const pages = ['/home', '/products', '/about', '/contact'];
+            const statuses = ['active', 'active', 'active', 'pending'];
+            
+            const newActivity = {
+                time: new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }),
+                user: users[Math.floor(Math.random() * users.length)],
+                action: actions[Math.floor(Math.random() * actions.length)],
+                page: pages[Math.floor(Math.random() * pages.length)],
+                status: statuses[Math.floor(Math.random() * statuses.length)],
+                duration: Math.floor(Math.random() * 5) + 'm ' + Math.floor(Math.random() * 60) + 's'
+            };
+
+            const tbody = document.getElementById('activityTableBody');
+            const newRow = document.createElement('tr');
+            newRow.innerHTML = `
+                <td>${newActivity.time}</td>
+                <td>${newActivity.user}</td>
+                <td>${newActivity.action}</td>
+                <td>${newActivity.page}</td>
+                <td><span class="status-badge status-${newActivity.status}">${newActivity.status}</span></td>
+                <td>${newActivity.duration}</td>
+            `;
+            newRow.style.background = 'rgba(0, 212, 255, 0.1)';
+            tbody.insertBefore(newRow, tbody.firstChild);
+            
+            // Remove highlight after animation
+            setTimeout(() => {
+                newRow.style.background = '';
+            }, 2000);
+
+            // Keep only last 20 rows
+            while (tbody.children.length > 20) {
+                tbody.removeChild(tbody.lastChild);
+            }
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Time period buttons
+            document.querySelectorAll('.time-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    document.querySelector('.time-btn.active').classList.remove('active');
+                    e.target.classList.add('active');
+                    currentPeriod = e.target.dataset.period;
+                    // Update charts based on new period
+                    updateChartsForPeriod(currentPeriod);
+                });
+            });
+
+            // Search functionality
+            document.getElementById('searchBox').addEventListener('input', (e) => {
+                const searchTerm = e.target.value.toLowerCase();
+                const rows = document.querySelectorAll('#activityTableBody tr');
+                
+                rows.forEach(row => {
+                    const text = row.textContent.toLowerCase();
+                    row.style.display = text.includes(searchTerm) ? '' : 'none';
+                });
+            });
+        }
+
+        // Update charts for different time periods
+        function updateChartsForPeriod(period) {
+            // Simulate different data for different periods
+            const multiplier = period === '1h' ? 0.1 : period === '7d' ? 7 : period === '30d' ? 30 : 1;
+            
+            // Update traffic chart
+            const newData = sampleData.traffic.users.map(val => Math.round(val * multiplier * (0.8 + Math.random() * 0.4)));
+            trafficChart.data.datasets[0].data = newData;
+            trafficChart.update();
+        }
+
+        // Export functionality
+        function exportData(format) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed; top: 20px; right: 20px; z-index: 10000;
+                background: linear-gradient(45deg, #4ecdc4, #00d4ff);
+                color: white; padding: 15px 25px; border-radius: 8px;
+                font-weight: 600; box-shadow: 0 10px 30px rgba(0,212,255,0.3);
+                transform: translateX(400px); transition: all 0.3s ease;
+            `;
+            notification.textContent = `Exporting data as ${format.toUpperCase()}...`;
+            document.body.appendChild(notification);
+            
+            // Animate in
+            setTimeout(() => notification.style.transform = 'translateX(0)', 100);
+            
+            // Simulate export process
+            setTimeout(() => {
+                notification.textContent = `${format.toUpperCase()} exported successfully!`;
+                setTimeout(() => {
+                    notification.style.transform = 'translateX(400px)';
+                    setTimeout(() => document.body.removeChild(notification), 300);
+                }, 2000);
+            }, 1500);
+        }
+
+        // Generate comprehensive report
+        function generateReport() {
+            const reportWindow = window.open('', '_blank');
+            reportWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Analytics Report - ${new Date().toLocaleDateString()}</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; margin: 40px; background: #f5f5f5; }
+                        .header { background: linear-gradient(45deg, #00d4ff, #4ecdc4); 
+                                 color: white; padding: 20px; text-align: center; margin-bottom: 30px; }
+                        .metric { background: white; padding: 20px; margin: 15px 0; border-radius: 8px; 
+                                 box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+                        .metric h3 { color: #333; margin: 0 0 10px 0; }
+                        .metric .value { font-size: 24px; font-weight: bold; color: #00d4ff; }
+                        .summary { background: white; padding: 25px; border-radius: 8px; 
+                                  box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-top: 30px; }
+                        .footer { text-align: center; margin-top: 30px; color: #666; }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h1>📊 Analytics Dashboard Report</h1>
+                        <p>Generated on ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}</p>
+                    </div>
+                    
+                    <div class="metric">
+                        <h3>👥 Total Users</h3>
+                        <div class="value">${document.getElementById('totalUsers').textContent}</div>
+                        <p>Active users across all platforms in the selected time period.</p>
+                    </div>
+                    
+                    <div class="metric">
+                        <h3>💰 Revenue</h3>
+                        <div class="value">${document.getElementById('revenue').textContent}</div>
+                        <p>Total revenue generated from all sources and channels.</p>
+                    </div>
+                    
+                    <div class="metric">
+                        <h3>🎯 Conversion Rate</h3>
+                        <div class="value">${document.getElementById('conversionRate').textContent}</div>
+                        <p>Percentage of visitors who completed desired actions.</p>
+                    </div>
+                    
+                    <div class="metric">
+                        <h3>⏱️ Average Session Duration</h3>
+                        <div class="value">${document.getElementById('avgSession').textContent}</div>
+                        <p>Average time users spend on the platform per session.</p>
+                    </div>
+                    
+                    <div class="summary">
+                        <h3>📈 Performance Summary</h3>
+                        <p><strong>Overall Performance:</strong> The analytics show strong user engagement with positive growth trends across most key metrics.</p>
+                        <p><strong>Key Insights:</strong></p>
+                        <ul>
+                            <li>User base continues to grow with a 12.5% increase</li>
+                            <li>Revenue shows healthy growth at 8.2% increase</li>
+                            <li>Session duration improvement indicates better user experience</li>
+                            <li>Conversion rate needs attention with a -2.1% decline</li>
+                        </ul>
+                        <p><strong>Recommendations:</strong></p>
+                        <ul>
+                            <li>Investigate conversion rate decline and optimize key conversion paths</li>
+                            <li>Continue current user acquisition strategies</li>
+                            <li>Monitor server performance to maintain good user experience</li>
+                            <li>Consider A/B testing for conversion optimization</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="footer">
+                        <p>📊 Analytics Dashboard • Real-time Data Insights • © 2024</p>
+                    </div>
+                </body>
+                </html>
+            `);
+            reportWindow.document.close();
+        }
+
+        // Advanced filtering and sorting
+        function sortTable(column) {
+            const table = document.getElementById('activityTable');
+            const tbody = table.querySelector('tbody');
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            
+            rows.sort((a, b) => {
+                const aVal = a.cells[column].textContent.trim();
+                const bVal = b.cells[column].textContent.trim();
+                return aVal.localeCompare(bVal);
+            });
+            
+            rows.forEach(row => tbody.appendChild(row));
+        }
+
+        // Add click-to-sort functionality to table headers
+        document.addEventListener('DOMContentLoaded', function() {
+            const headers = document.querySelectorAll('.data-table th');
+            headers.forEach((header, index) => {
+                header.style.cursor = 'pointer';
+                header.style.userSelect = 'none';
+                header.addEventListener('click', () => sortTable(index));
+                header.title = 'Click to sort by ' + header.textContent;
+            });
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            // Ctrl+E for export
+            if (e.ctrlKey && e.key === 'e') {
+                e.preventDefault();
+                exportData('csv');
+            }
+            // Ctrl+R for report
+            if (e.ctrlKey && e.key === 'r') {
+                e.preventDefault();
+                generateReport();
+            }
+            // Escape to clear search
+            if (e.key === 'Escape') {
+                document.getElementById('searchBox').value = '';
+                document.getElementById('searchBox').dispatchEvent(new Event('input'));
+            }
+        });
+
+        // Performance monitoring
+        function monitorPerformance() {
+            const perfData = performance.getEntriesByType('navigation')[0];
+            if (perfData) {
+                console.log('Dashboard Performance Metrics:');
+                console.log(`Page Load Time: ${Math.round(perfData.loadEventEnd - perfData.fetchStart)}ms`);
+                console.log(`DOM Content Loaded: ${Math.round(perfData.domContentLoadedEventEnd - perfData.fetchStart)}ms`);
+            }
+        }
+
+        // Initialize performance monitoring
+        window.addEventListener('load', monitorPerformance);
+
+        // Add tooltip functionality
+        function addTooltips() {
+            const tooltipElements = document.querySelectorAll('[data-tooltip]');
+            tooltipElements.forEach(element => {
+                element.addEventListener('mouseenter', showTooltip);
+                element.addEventListener('mouseleave', hideTooltip);
+            });
+        }
+
+        function showTooltip(e) {
+            const tooltip = document.createElement('div');
+            tooltip.className = 'tooltip';
+            tooltip.textContent = e.target.dataset.tooltip;
+            tooltip.style.cssText = `
+                position: absolute; background: rgba(0,0,0,0.9); color: white;
+                padding: 8px 12px; border-radius: 4px; font-size: 12px;
+                pointer-events: none; z-index: 10000; white-space: nowrap;
+                transform: translateX(-50%); bottom: 100%; margin-bottom: 5px;
+            `;
+            e.target.style.position = 'relative';
+            e.target.appendChild(tooltip);
+        }
+
+        function hideTooltip(e) {
+            const tooltip = e.target.querySelector('.tooltip');
+            if (tooltip) tooltip.remove();
+        }
+
+        // Error handling for charts
+        function handleChartError(error) {
+            console.error('Chart Error:', error);
+            const errorDiv = document.createElement('div');
+            errorDiv.textContent = 'Chart failed to load. Please refresh the page.';
+            errorDiv.style.cssText = `
+                background: rgba(255, 107, 107, 0.1); border: 1px solid #ff6b6b;
+                padding: 20px; border-radius: 8px; text-align: center; color: #ff6b6b;
+            `;
+            return errorDiv;
+        }
+
+        // Responsive chart resizing
+        function handleResize() {
+            [trafficChart, deviceChart, revenueChart, channelChart].forEach(chart => {
+                if (chart) chart.resize();
+            });
+        }
+
+        window.addEventListener('resize', debounce(handleResize, 250));
+
+        // Utility function for debouncing
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
